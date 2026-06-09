@@ -8,6 +8,8 @@ import net.runelite.client.ui.PluginPanel;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.awt.font.TextAttribute;
@@ -143,10 +145,18 @@ public class NotesPanel extends PluginPanel
 
 		for (NoteItem note : notes)
 		{
-			JPanel row = new JPanel(new BorderLayout(4, 0));
+			// Cap the row height to its preferred (wrapped) height so BoxLayout
+			// does not stretch it, while still letting it grow as text wraps.
+			JPanel row = new JPanel(new BorderLayout(4, 0))
+			{
+				@Override
+				public Dimension getMaximumSize()
+				{
+					return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
+				}
+			};
 			row.setBackground(ColorScheme.DARKER_GRAY_COLOR);
 			row.setBorder(new EmptyBorder(4, 6, 4, 4));
-			row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
 
 			Font baseFont = FontManager.getRunescapeSmallFont();
 			Map<TextAttribute, Object> attrs = new HashMap<>();
@@ -154,16 +164,37 @@ public class NotesPanel extends PluginPanel
 			Font strikeFont = baseFont.deriveFont(attrs);
 			Color dimColor = new Color(75, 75, 75);
 
-			JCheckBox checkbox = new JCheckBox(note.text);
+			JCheckBox checkbox = new JCheckBox();
 			checkbox.setSelected(note.checked);
 			checkbox.setBackground(ColorScheme.DARKER_GRAY_COLOR);
-			checkbox.setForeground(note.checked ? dimColor : Color.WHITE);
-			checkbox.setFont(note.checked ? strikeFont : baseFont);
+			checkbox.setVerticalAlignment(SwingConstants.TOP);
+
+			// Read-only, line-wrapping text so long notes flow onto multiple lines
+			// instead of clipping at the fixed panel width.
+			JTextArea textArea = new JTextArea(note.text);
+			textArea.setLineWrap(true);
+			textArea.setWrapStyleWord(true);
+			textArea.setEditable(false);
+			textArea.setOpaque(false);
+			textArea.setBorder(null);
+			textArea.setFont(note.checked ? strikeFont : baseFont);
+			textArea.setForeground(note.checked ? dimColor : Color.WHITE);
+			// The wrapped height only resolves once the area knows its real width,
+			// so revalidate to recompute the row height after a layout pass.
+			textArea.addComponentListener(new ComponentAdapter()
+			{
+				@Override
+				public void componentResized(ComponentEvent e)
+				{
+					notesContainer.revalidate();
+				}
+			});
+
 			checkbox.addItemListener(e ->
 			{
 				note.checked = checkbox.isSelected();
-				checkbox.setForeground(note.checked ? dimColor : Color.WHITE);
-				checkbox.setFont(note.checked ? strikeFont : baseFont);
+				textArea.setForeground(note.checked ? dimColor : Color.WHITE);
+				textArea.setFont(note.checked ? strikeFont : baseFont);
 				saveNotes();
 			});
 
@@ -182,8 +213,15 @@ public class NotesPanel extends PluginPanel
 				saveNotes();
 			});
 
-			row.add(checkbox, BorderLayout.CENTER);
-			row.add(deleteBtn, BorderLayout.EAST);
+			// Keep the delete button pinned to the top so it stays a small
+			// square button instead of stretching down tall (wrapped) rows.
+			JPanel deleteWrapper = new JPanel(new BorderLayout());
+			deleteWrapper.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+			deleteWrapper.add(deleteBtn, BorderLayout.NORTH);
+
+			row.add(checkbox, BorderLayout.WEST);
+			row.add(textArea, BorderLayout.CENTER);
+			row.add(deleteWrapper, BorderLayout.EAST);
 
 			notesContainer.add(row);
 			notesContainer.add(Box.createRigidArea(new Dimension(0, 2)));
