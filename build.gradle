@@ -37,6 +37,6 @@ tasks.register('run', JavaExec) {
 	dependsOn tasks.named('jar')
 	group = 'application'
 	classpath = sourceSets.test.runtimeClasspath
-	mainClass = 'com.tzjakejad.intelligencegathering.IntelligenceGatheringPluginTest'
+	mainClass = 'com.tzjakejad.notes.NotesPluginTest'
 	enableAssertions = true
 }

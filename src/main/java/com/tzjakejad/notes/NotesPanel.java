@@ -12,6 +12,8 @@ import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.awt.font.TextAttribute;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -194,6 +196,19 @@ public class NotesPanel extends PluginPanel
 				public void componentResized(ComponentEvent e)
 				{
 					textArea.revalidate();
+				}
+			});
+			// The text acts as the checkbox's label, so clicking it toggles the note.
+			textArea.setFocusable(false);
+			textArea.addMouseListener(new MouseAdapter()
+			{
+				@Override
+				public void mousePressed(MouseEvent e)
+				{
+					if (SwingUtilities.isLeftMouseButton(e))
+					{
+						checkbox.doClick(0);
+					}
 				}
 			});
 
