@@ -54,7 +54,7 @@ public class NotesPanel extends PluginPanel
 		topPanel.add(title, BorderLayout.WEST);
 		topPanel.add(clearDoneBtn, BorderLayout.EAST);
 
-		notesContainer = new JPanel();
+		notesContainer = new NotesContainer();
 		notesContainer.setLayout(new BoxLayout(notesContainer, BoxLayout.Y_AXIS));
 		notesContainer.setBackground(ColorScheme.DARK_GRAY_COLOR);
 
@@ -171,7 +171,14 @@ public class NotesPanel extends PluginPanel
 
 			// Read-only, line-wrapping text so long notes flow onto multiple lines
 			// instead of clipping at the fixed panel width.
-			JTextArea textArea = new JTextArea(note.text);
+			JTextArea textArea = new JTextArea(note.text)
+			{
+				@Override
+				public void scrollRectToVisible(Rectangle rect)
+				{
+					// Stop the hidden caret from scrolling the list as rows are added.
+				}
+			};
 			textArea.setLineWrap(true);
 			textArea.setWrapStyleWord(true);
 			textArea.setEditable(false);
@@ -186,7 +193,7 @@ public class NotesPanel extends PluginPanel
 				@Override
 				public void componentResized(ComponentEvent e)
 				{
-					notesContainer.revalidate();
+					textArea.revalidate();
 				}
 			});
 
@@ -258,15 +265,48 @@ public class NotesPanel extends PluginPanel
 					continue;
 				}
 				boolean checked = line.charAt(0) == '1';
-				String text = line.substring(2);
-				if (!text.isEmpty())
-				{
-					notes.add(new NoteItem(text, checked));
-				}
+				notes.add(new NoteItem(line.substring(2), checked));
 			}
 		}
 
 		rebuildNoteRows();
+	}
+
+	/**
+	 * Matches the scroll pane's visible width, so long notes wrap instead of
+	 * widening the list past the edge of the panel.
+	 */
+	private static class NotesContainer extends JPanel implements Scrollable
+	{
+		@Override
+		public Dimension getPreferredScrollableViewportSize()
+		{
+			return getPreferredSize();
+		}
+
+		@Override
+		public int getScrollableUnitIncrement(Rectangle visibleRect, int orientation, int direction)
+		{
+			return 16;
+		}
+
+		@Override
+		public int getScrollableBlockIncrement(Rectangle visibleRect, int orientation, int direction)
+		{
+			return visibleRect.height;
+		}
+
+		@Override
+		public boolean getScrollableTracksViewportWidth()
+		{
+			return true;
+		}
+
+		@Override
+		public boolean getScrollableTracksViewportHeight()
+		{
+			return false;
+		}
 	}
 
 	private static class NoteItem

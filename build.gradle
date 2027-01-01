@@ -13,27 +13,30 @@ repositories {
 def runeLiteVersion = 'latest.release'
 
 dependencies {
-	compileOnly group: 'net.runelite', name: 'client', version: runeLiteVersion
+	compileOnly "net.runelite:client:${runeLiteVersion}"
 
-	compileOnly 'org.projectlombok:lombok:1.18.20'
-	annotationProcessor 'org.projectlombok:lombok:1.18.20'
+	compileOnly 'org.projectlombok:lombok:1.18.34'
+	annotationProcessor 'org.projectlombok:lombok:1.18.34'
 
-	testImplementation 'junit:junit:4.12'
-	testImplementation group: 'net.runelite', name: 'client', version: runeLiteVersion
-	testImplementation group: 'net.runelite', name: 'jshell', version: runeLiteVersion
+	testImplementation 'junit:junit:4.13.2'
+	// These libraries are supplied by the RuneLite client at runtime, so their versions can't be changed here.
+	//noinspection VulnerableLibrariesLocal
+	testImplementation "net.runelite:client:${runeLiteVersion}"
+	testImplementation "net.runelite:jshell:${runeLiteVersion}"
 }
 
 group = 'com.tzjakejad.notes'
 version = '1.0-SNAPSHOT'
 
-tasks.withType(JavaCompile) {
+tasks.withType(JavaCompile).configureEach {
 	options.encoding = 'UTF-8'
 	options.release.set(11)
 }
 
-task(run, dependsOn: jar, type: JavaExec) {
+tasks.register('run', JavaExec) {
+	dependsOn tasks.named('jar')
 	group = 'application'
 	classpath = sourceSets.test.runtimeClasspath
-	mainClass = 'com.tzjakejad.notes.ExamplePluginTest'
+	mainClass = 'com.tzjakejad.intelligencegathering.IntelligenceGatheringPluginTest'
 	enableAssertions = true
 }
